@@ -195,7 +195,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .cal {
   --cols: 10;
   display: grid; grid-template-columns: repeat(var(--cols), 1fr);
-  width: 100%; position: relative; isolation: isolate;
+  width: 100%; position: relative; isolation: isolate; container-type: inline-size;
 }
 .cal__d {
   aspect-ratio: 1; background: var(--kv-next); clip-path: var(--tile-shape);
@@ -203,43 +203,55 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 .cal__d[data-s='done'] { background: var(--kv-done); }
 .cal__d[data-s='today'] { background: var(--kv-today); }
-.cal__glow {
-  position: absolute; pointer-events: none; z-index: -1;
-  width: calc(100% / var(--cols) * 2.6); aspect-ratio: 1;
-  left: calc((var(--gx) + 0.5) * 100% / var(--cols)); top: calc((var(--gy) + 0.5) * 100% / var(--rows, 10));
-  left: calc((mod(var(--ti), var(--cols)) + 0.5) * 100% / var(--cols));
-  top: calc((round(down, var(--ti) / var(--cols), 1) + 0.5) * 100% / var(--rows, 10));
-  translate: -50% -50%;
-  background: radial-gradient(closest-side, rgba(127, 227, 240, 0.45), rgba(127, 227, 240, 0));
+/* Today: a glow in the module's own shape + an outline that ripples out of it */
+.cal__glow, .cal__ring {
+  position: absolute; pointer-events: none;
+  width: calc(100% / var(--cols)); aspect-ratio: 1;
+  left: calc(var(--gx) * 100% / var(--cols)); top: calc(var(--gy) * 100% / var(--rows, 10));
+  left: calc(mod(var(--ti), var(--cols)) * 100% / var(--cols));
+  top: calc(round(down, var(--ti) / var(--cols), 1) * 100% / var(--rows, 10));
   opacity: 0; transition: opacity 400ms ease, left 260ms var(--ease-out), top 260ms var(--ease-out);
 }
-.cal[data-empty='true'] .cal__glow { display: none; }
-.cal[data-ready='true'] .cal__glow { opacity: 1; animation: breathe 2.8s ease-in-out infinite; }
-@keyframes breathe { 0%, 100% { opacity: 0.55; scale: 0.9; } 50% { opacity: 1; scale: 1.05; } }
+.cal__glow { z-index: -1; filter: blur(calc(100cqw / var(--cols) * 0.24)); }
+.cal__glow::before { content: ''; position: absolute; inset: 0; background: var(--kv-today); clip-path: var(--tile-shape); scale: 1.45; }
+.cal__ring { z-index: 1; }
+.cal__ring::before {
+  content: ''; position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M42.54 7.5H92.5V57.46L57.46 92.5H7.5V42.54Z' fill='none' stroke='%237fe3f0' stroke-width='1.5' vector-effect='non-scaling-stroke' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  opacity: 0;
+}
+.cal[data-empty='true'] :is(.cal__glow, .cal__ring) { display: none; }
+.cal[data-ready='true'] :is(.cal__glow, .cal__ring), .cal--css :is(.cal__glow, .cal__ring) { opacity: 1; }
+.cal[data-ready='true'] .cal__glow, .cal--css .cal__glow { animation: breathe 3.2s ease-in-out infinite; }
+.cal[data-ready='true'] .cal__ring::before, .cal--css .cal__ring::before { animation: ripple 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+@keyframes breathe { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.9; } }
+@keyframes ripple { 0% { opacity: 0.85; scale: 1; } 70%, 100% { opacity: 0; scale: 1.7; } }
 
-/* the comet: each passed day flashes Ion, then settles to Done */
+/* the fill: each passed day warms through Ion and settles to Done.
+   Per-tile jitter (--j) and duration (--td) keep it from feeling like a progress bar. */
 @keyframes day-pass {
-  0% { background: var(--kv-next); transform: scale(0.86); }
-  16% { background: var(--kv-today); transform: scale(1.06); }
+  0% { background: var(--kv-next); transform: scale(0.84); }
+  38% { background: color-mix(in oklab, var(--kv-today) 60%, var(--kv-done)); transform: scale(1.02); }
   100% { background: var(--kv-done); transform: scale(1); }
 }
 @keyframes day-arrive {
-  0% { background: var(--kv-next); transform: scale(0.86); }
-  40% { background: var(--kv-today); transform: scale(1.14); }
+  0% { background: var(--kv-next); transform: scale(0.84); }
+  55% { background: var(--kv-today); transform: scale(1.08); }
   100% { background: var(--kv-today); transform: scale(1); }
 }
 
 /* CSS-only intro (server-rendered calendars) */
-.cal--css .cal__glow { opacity: 1; animation: breathe 2.8s ease-in-out infinite; }
 .js .cal--intro:not(.is-in) .cal__d { background: var(--kv-next); }
-.js .cal--intro:not(.is-in) .cal__glow { opacity: 0; animation: none; }
-.cal--intro.is-in .cal__d[data-pass] { animation: day-pass 520ms var(--ease-out) both; animation-delay: calc((var(--t) + var(--delay)) * 1ms); }
-.cal--intro.is-in .cal__d[data-s='today'] { animation: day-arrive 700ms var(--ease-out) both; animation-delay: calc((var(--t) + var(--delay)) * 1ms); }
-.cal--intro.is-in .cal__glow {
-  animation: glow-in 500ms ease both, breathe 2.8s ease-in-out infinite;
-  animation-delay: calc((var(--dur) + var(--delay)) * 1ms), calc((var(--dur) + var(--delay) + 500) * 1ms);
+.js .cal--intro:not(.is-in) :is(.cal__glow, .cal__ring) { opacity: 0; animation: none; }
+.cal--intro.is-in .cal__d[data-pass] {
+  animation: day-pass calc(var(--td, 640) * 1ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc((var(--t) + var(--delay)) * 1ms);
 }
-@keyframes glow-in { from { opacity: 0; } to { opacity: 0.55; } }
+.cal--intro.is-in .cal__d[data-s='today'] { animation: day-arrive 900ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc((var(--t) + var(--delay)) * 1ms); }
+/* glow fades in the moment today lands, then breathes; the ring ripples out of it */
+.cal--intro.is-in :is(.cal__glow, .cal__ring) { transition: opacity 700ms ease calc((var(--dur) + var(--delay) + 200) * 1ms); }
+.cal--intro.is-in .cal__glow { animation: breathe 3.2s ease-in-out infinite; animation-delay: calc((var(--dur) + var(--delay) + 200) * 1ms); }
+.cal--intro.is-in .cal__ring::before { animation: ripple 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; animation-delay: calc((var(--dur) + var(--delay) + 400) * 1ms); }
 
 @media (hover: hover) and (pointer: fine) {
   .cal--interactive .cal__d:hover { transform: scale(1.1); }
@@ -364,10 +376,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .trigger {
   --cut: 60px; min-height: 178px; display: flex; align-items: center; padding: 60px 45px;
   background: var(--brand-plasma); color: var(--brand-starlight); font-size: var(--fs-body); line-height: 1.6;
-  transition: clip-path 420ms var(--ease-out), background-color 240ms ease;
+  transition: background-color 280ms ease;
 }
 @media (hover: hover) and (pointer: fine) {
-  .trigger:hover { --cut: 44px; background: #6533c4; }
+  .trigger:hover { background: #6a3bd0; }
 }
 @media (max-width: 767px) { .triggers { grid-template-columns: 1fr; gap: 16px; } .trigger { min-height: 150px; padding: 48px 36px; --cut: 48px; } }
 
@@ -428,7 +440,19 @@ html[data-header-hidden='true'] .plan__cal { top: 48px; }
   position: relative; overflow: hidden; background: var(--brand-void);
   height: calc(min(8.63px, max(2.53px, 100vw / 154)) * 13);
 }
-.board__display canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.board__track {
+  position: absolute; inset: 0 auto 0 0; display: flex; width: calc(var(--track-w, 8000px) * 2);
+  transform: translate3d(var(--step-x, 0px), 0, 0); will-change: transform;
+}
+.board__track canvas { flex: none; height: 100%; }
+.board__display[data-ready='true'] .board__track { animation: board-scroll var(--loop, 110s) linear infinite; }
+.board__display:not(.is-in) .board__track,
+.board__display[data-paused='true'] .board__track { animation-play-state: paused; }
+@media (hover: hover) and (pointer: fine) { .board__display:hover .board__track { animation-play-state: paused; } }
+@keyframes board-scroll { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(calc(var(--track-w, 8000px) * -1), 0, 0); } }
+.board__display { opacity: 0; transition: opacity 600ms ease; }
+.board__display[data-ready='true'] { opacity: 1; }
+html:not(.js) .board__display { opacity: 1; }
 .board__display::after { /* glass + edge fade, like a real enclosure */
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(90deg, rgba(20,7,38,0.9) 0, transparent 5%, transparent 95%, rgba(20,7,38,0.9) 100%),
@@ -473,20 +497,21 @@ html[data-header-hidden='true'] .plan__cal { top: 48px; }
 @media (max-width: 767px) { .cards { gap: 40px; } }
 
 /* 06b Key art strip */
-.keyart { position: relative; height: 230px; overflow: hidden; background: var(--brand-void); isolation: isolate; }
+.keyart { position: relative; height: 231px; overflow: hidden; background: var(--brand-void); isolation: isolate; }
 .keyart__grid {
-  position: absolute; left: 50%; top: 0; width: 1440px; height: 230.4px; translate: -50% 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 57.6 57.6'%3E%3Cpath fill='%235b2bb5' d='M23.73 0H57.6V33.87L33.87 57.6H0V23.73Z'/%3E%3C/svg%3E") 0 0 / 57.6px 57.6px repeat;
+  /* full-bleed texture; the pattern is anchored to the centre, half a tile offset (Figma: two 4/25 textures at ±720) */
+  position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 57.6 57.6'%3E%3Cpath fill='%235b2bb5' d='M23.73 0H57.6V33.87L33.87 57.6H0V23.73Z'/%3E%3C/svg%3E") calc(50% + 28.8px) 0 / 57.6px 57.6px repeat-x;
+  background-size: 57.6px 57.6px; background-repeat: repeat;
 }
-.keyart__today { position: absolute; right: 0; bottom: 0; width: 57.6px; height: 57.6px; clip-path: var(--tile-shape-full); background: linear-gradient(135deg, #7fe3f0, #6fb2e6); }
-.keyart__glows { position: absolute; left: 50%; top: -386px; width: 1440px; height: 1002px; translate: -50% 0; mix-blend-mode: multiply; opacity: 0.85; pointer-events: none; }
+.keyart__today { position: absolute; left: calc(50% - 57.6px); top: 172.8px; width: 57.6px; height: 57.6px; clip-path: var(--tile-shape-full); background: linear-gradient(135deg, #7fe3f0, #6fb2e6); }
+.keyart__glows { position: absolute; left: 50%; top: -385px; width: max(100%, 1440px); height: 1002px; translate: -50% 0; mix-blend-mode: multiply; opacity: 0.85; pointer-events: none; }
 .keyart__glows span { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, var(--c) 0%, color-mix(in srgb, var(--c) 70%, transparent) 35%, color-mix(in srgb, var(--c) 25%, transparent) 70%, transparent 100%); will-change: transform; }
 .keyart.is-in .keyart__glows span { animation: drift var(--dur, 18s) var(--ease-in-out) infinite alternate; }
 @keyframes drift { to { transform: translate(var(--dx, 80px), var(--dy, 30px)) scale(1.08); } }
-@media (max-width: 767px) { .keyart__grid, .keyart__glows { left: calc(50% + 195px - 525px); translate: -0 0; } }
 
 /* 08 CTA */
-.cta { padding-block: var(--stack-l); }
+.cta { padding-block: var(--section-sm); }
 .cta__copy { max-width: 976px; display: flex; flex-direction: column; gap: 40px; }
 .cta__lead { max-width: 640px; }
 
@@ -535,9 +560,10 @@ html[data-header-hidden='true'] .plan__cal { top: 48px; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
   .js [data-reveal] { opacity: 1; transform: none; filter: none; }
   .hero [data-enter], .hero__title .line__in { animation: none; }
-  .cal[data-empty='true'] .cal__glow { display: none; }
-.cal[data-ready='true'] .cal__glow { animation: none; opacity: 0.8; }
+  .cal__glow { animation: none !important; opacity: 0.7 !important; }
+  .cal__ring::before { animation: none !important; opacity: 0 !important; }
   .team-card__media { transform: none !important; }
+  .board__track { animation: none !important; transition: transform 0.01ms; }
 }
 
 /* =========================================================

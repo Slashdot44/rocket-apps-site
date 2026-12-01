@@ -5,7 +5,7 @@ import { LOGO_VIEWBOX, MARK_PATH, WORD_PATH } from '@/lib/logo';
 
 /**
  * Signature lockup: the wordmark engraved into the canvas, lit from inside by a Nebula glow.
- * The glow follows the pointer with a damped spring (decorative, so it may lag a little —
+ * The glow (Figma: 500 × 519, sat on the mark) follows the pointer with a damped spring (decorative, so it may lag a little —
  * that lag is what makes it feel physical). Touch / idle: a slow drift. Reduced motion: static.
  */
 export default function Signature() {
@@ -18,15 +18,16 @@ export default function Signature() {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) return;
     const svg = section.querySelector('svg')!;
-    let x = 40, y = 10, tx = 40, ty = 10, pointer = false, visible = false, raf = 0, last = 0, t0 = performance.now() - (Math.asin(-45 / 55) / 0.35) * 1000;
+    let x = 33, y = 12, tx = 33, ty = 12, pointer = false, visible = false, raf = 0, last = 0, t0 = performance.now() - (Math.asin(-53 / 66) / 0.42) * 1000;
 
     const tick = (now: number) => {
       const dt = last ? Math.min(now - last, 64) : 16;
       last = now;
       if (!pointer) {
         const t = (now - t0) / 1000;
-        tx = 85 + Math.sin(t * 0.35) * 55;
-        ty = 12 + Math.sin(t * 0.6) * 4;
+        // touch / idle: a calm left ↔ right sweep across the whole lockup
+        tx = 86 + Math.sin(t * 0.42) * 66;
+        ty = 12;
       }
       const k = 1 - Math.exp(-dt / 140);
       x += (tx - x) * k;
@@ -44,7 +45,7 @@ export default function Signature() {
       tx = ((e.clientX - r.left) / r.width) * 171;
       ty = ((e.clientY - r.top) / r.height) * 24;
     };
-    const onLeave = () => { pointer = false; t0 = performance.now() - (Math.asin(Math.max(-1, Math.min(1, (x - 85) / 55))) / 0.35) * 1000; };
+    const onLeave = () => { pointer = false; t0 = performance.now() - (Math.asin(Math.max(-1, Math.min(1, (x - 86) / 66))) / 0.42) * 1000; };
     section.addEventListener('pointermove', onMove);
     section.addEventListener('pointerleave', onLeave);
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) start(); });
@@ -86,7 +87,7 @@ export default function Signature() {
             <path d={MARK_PATH} fill="#24123f" />
             <path d={WORD_PATH} fill="#24123f" />
             <g clipPath="url(#lockup-clip)">
-              <ellipse ref={glowRef} cx="40" cy="10" rx="62" ry="34" fill="url(#glow-grad)" />
+              <ellipse ref={glowRef} cx="33" cy="12" rx="33" ry="34" fill="url(#glow-grad)" />
             </g>
           </g>
         </svg>

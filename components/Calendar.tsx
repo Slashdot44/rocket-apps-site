@@ -25,6 +25,7 @@ export default function Calendar({ day, cols = 10, label }: Props) {
       aria-label={label ?? `Project calendar: day ${day} of ${TOTAL}`}
     >
       <span className="cal__glow" aria-hidden="true" />
+      <span className="cal__ring" aria-hidden="true" />
       {Array.from({ length: TOTAL }, (_, i) => (
         <span key={i} className="cal__d" data-s={i < todayIdx ? 'done' : i === todayIdx ? 'today' : 'next'} aria-hidden="true" />
       ))}

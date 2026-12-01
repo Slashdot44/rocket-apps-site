@@ -35,8 +35,8 @@ const motion = [
   ['press', '140ms', 'scale(.97) on :active'],
   ['hover', '180ms', 'Colour, border, arrow nudge 4px'],
   ['reveal', '700ms + 70–90ms stagger', 'Opacity, 12px rise, 2px blur melt'],
-  ['calendar fill', '1.7s, delays = inverse ease-in-out; 520ms per day', 'Comet: each passed day flashes Ion → settles to Done; today breathes (2.8s)'],
-  ['dot matrix', '48ms/column, 2.6s hold, LED rise 18ms / decay 48ms', 'Whole-dot steps, never sub-pixel; NOW blinks at 560ms'],
+  ['calendar fill', '1.7s, delays = inverse ease-in-out ± seeded jitter; 560–800ms per day', 'Each passed day warms through Ion → Done; today: tile-shaped glow + outline ripple (3.2s)'],
+  ['dot matrix', '8 dots/s, linear, compositor transform', 'Track painted once; no bloom or afterglow; pauses off-screen / hover / button'],
   ['scroll calendar', 'scroll-linked, 260ms colour transition', 'Interruptible: scrolling back reverses smoothly'],
 ];
 

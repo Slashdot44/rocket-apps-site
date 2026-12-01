@@ -106,7 +106,7 @@ export default function Home() {
 
         {/* 04 100 days in 4 stages */}
         <section id="how-we-plan" className="theme-dark plan" data-header-theme="dark" aria-labelledby="plan-title"
-          style={{ paddingTop: 'var(--section)', paddingBottom: 'var(--stack-l)' }}>
+          style={{ paddingBlock: 'var(--section)' }}>
           <div className="container">
             <div className="stack-8" style={{ marginBottom: 'var(--stack-xl)', maxWidth: 864 }} data-reveal>
               <Eyebrow>{plan.eyebrow}</Eyebrow>
@@ -169,12 +169,12 @@ export default function Home() {
         <div className="keyart" data-inview aria-hidden="true">
           <div className="keyart__grid"><span className="keyart__today" /></div>
           <div className="keyart__glows">
-            <span style={{ left: 357, top: 425, width: 1255, height: 971, '--c': '#5b2bb5', '--dx': '-120px', '--dy': '-60px', '--dur': '16s' } as CSSProperties} />
-            <span style={{ left: 609, top: -231, width: 991, height: 797, '--c': '#c797e5', '--dx': '-160px', '--dy': '70px', '--dur': '19s' } as CSSProperties} />
-            <span style={{ left: 346, top: -17, width: 697, height: 593, '--c': '#7fe3f0', '--dx': '140px', '--dy': '40px', '--dur': '14s' } as CSSProperties} />
-            <span style={{ left: 890, top: -417, width: 593, height: 548, '--c': '#faf9f6', '--dx': '-100px', '--dy': '90px', '--dur': '21s' } as CSSProperties} />
-            <span style={{ left: 13, top: -97, width: 722, height: 722, '--c': '#24123f', '--dx': '120px', '--dy': '-40px', '--dur': '17s' } as CSSProperties} />
-            <span style={{ left: 783, top: -355, width: 643, height: 643, '--c': '#24123f', '--dx': '-90px', '--dy': '50px', '--dur': '23s' } as CSSProperties} />
+            <span style={{ left: '24.79%', top: 425, width: '87.15%', height: 971, '--c': '#5b2bb5', '--dx': '-120px', '--dy': '-60px', '--dur': '16s' } as CSSProperties} />
+            <span style={{ left: '42.29%', top: -231, width: '68.82%', height: 797, '--c': '#c797e5', '--dx': '-160px', '--dy': '70px', '--dur': '19s' } as CSSProperties} />
+            <span style={{ left: '24.03%', top: -17, width: '48.40%', height: 593, '--c': '#7fe3f0', '--dx': '140px', '--dy': '40px', '--dur': '14s' } as CSSProperties} />
+            <span style={{ left: '61.81%', top: -417, width: '41.18%', height: 548, '--c': '#faf9f6', '--dx': '-100px', '--dy': '90px', '--dur': '21s' } as CSSProperties} />
+            <span style={{ left: '0.90%', top: -97, width: '50.14%', height: 722, '--c': '#24123f', '--dx': '120px', '--dy': '-40px', '--dur': '17s' } as CSSProperties} />
+            <span style={{ left: '54.38%', top: -355, width: '44.65%', height: 643, '--c': '#24123f', '--dx': '-90px', '--dy': '50px', '--dur': '23s' } as CSSProperties} />
           </div>
         </div>
 
