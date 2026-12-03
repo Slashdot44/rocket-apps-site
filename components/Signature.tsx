@@ -3,37 +3,87 @@
 import { useEffect, useRef } from 'react';
 import { LOGO_VIEWBOX, MARK_PATH, WORD_PATH } from '@/lib/logo';
 
+/** Beam from Figma (500 × 519 ellipse, radial Plasma, rotated −33°, blur 120) in lockup units (171 × 24). */
+const RX = 41;
+const RY = 68;
+const TILT = 33; // degrees, clockwise
+/** Gradient Nebula (centre) → Plasma (edge): a Plasma beam plus a smaller Nebula core. */
+const CORE = 0.55;
+
 /**
- * Signature lockup: the wordmark engraved into the canvas, lit from inside by a Nebula glow.
- * The glow (Figma: 500 × 519, sat on the mark) follows the pointer with a damped spring (decorative, so it may lag a little —
- * that lag is what makes it feel physical). Touch / idle: a slow drift. Reduced motion: static.
+ * A flashlight beam as a mask texture: soft bright core, long falloff, and a grainy
+ * (dithered) edge — the light breaks up into specks before it disappears.
+ * Painted once on a canvas; moving it is just changing x/y of an <image>.
+ */
+function beam(size = 384): string {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d')!;
+  const img = ctx.createImageData(size, size);
+  const h = size / 2;
+  const smooth = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const r = Math.hypot(x - h + 0.5, y - h + 0.5) / h; // 0 centre → 1 edge
+      let a = Math.pow(1 - smooth(0.05, 1, r), 1.6); // long, soft falloff
+      const grain = smooth(0.3, 0.75, r) * (1 - smooth(0.92, 1, r)); // grain lives in the outer ring
+      a += (Math.random() - 0.5) * 0.9 * grain * (0.35 + a);
+      a = Math.min(Math.max(a, 0), 1);
+      const i = (y * size + x) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+      img.data[i + 3] = Math.round(a * 255);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c.toDataURL('image/png');
+}
+
+/**
+ * Signature lockup: the wordmark engraved into the page, lit by a tilted flashlight (Nebula core → Plasma edge).
+ * Desktop: follows the pointer with a damped spring. Touch / idle: a calm left ↔ right sweep.
+ * Reduced motion: the beam rests on the mark (as in Figma).
  */
 export default function Signature() {
   const sectionRef = useRef<HTMLElement>(null);
-  const glowRef = useRef<SVGEllipseElement>(null);
+  const spotRef = useRef<SVGImageElement>(null);
+  const coreRef = useRef<SVGImageElement>(null);
 
   useEffect(() => {
     const section = sectionRef.current!;
-    const glow = glowRef.current!;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) return;
+    const spot = spotRef.current!;
+    const core = coreRef.current!;
+    const tex = beam();
+    spot.setAttribute('href', tex);
+    core.setAttribute('href', tex);
+    const place = (x: number, y: number) => {
+      const rot = `rotate(${TILT} ${x.toFixed(2)} ${y.toFixed(2)})`;
+      spot.setAttribute('x', (x - RX).toFixed(2));
+      spot.setAttribute('y', (y - RY).toFixed(2));
+      spot.setAttribute('transform', rot);
+      core.setAttribute('x', (x - RX * CORE).toFixed(2));
+      core.setAttribute('y', (y - RY * CORE).toFixed(2));
+      core.setAttribute('transform', rot);
+    };
+    place(33, 12);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
     const svg = section.querySelector('svg')!;
-    let x = 33, y = 12, tx = 33, ty = 12, pointer = false, visible = false, raf = 0, last = 0, t0 = performance.now() - (Math.asin(-53 / 66) / 0.42) * 1000;
+    const phase = (x: number) => Math.asin(Math.max(-1, Math.min(1, (x - 86) / 66))) / 0.42;
+    let x = 33, y = 12, tx = 33, ty = 12, pointer = false, visible = false, raf = 0, last = 0;
+    let t0 = performance.now() - phase(33) * 1000;
 
     const tick = (now: number) => {
       const dt = last ? Math.min(now - last, 64) : 16;
       last = now;
       if (!pointer) {
         const t = (now - t0) / 1000;
-        // touch / idle: a calm left ↔ right sweep across the whole lockup
-        tx = 86 + Math.sin(t * 0.42) * 66;
+        tx = 86 + Math.sin(t * 0.42) * 66; // sweep across the whole lockup
         ty = 12;
       }
-      const k = 1 - Math.exp(-dt / 140);
+      const k = 1 - Math.exp(-dt / 160);
       x += (tx - x) * k;
       y += (ty - y) * k;
-      glow.setAttribute('cx', x.toFixed(2));
-      glow.setAttribute('cy', y.toFixed(2));
+      place(x, y);
       raf = visible ? requestAnimationFrame(tick) : 0;
     };
     const start = () => { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } };
@@ -45,7 +95,7 @@ export default function Signature() {
       tx = ((e.clientX - r.left) / r.width) * 171;
       ty = ((e.clientY - r.top) / r.height) * 24;
     };
-    const onLeave = () => { pointer = false; t0 = performance.now() - (Math.asin(Math.max(-1, Math.min(1, (x - 86) / 66))) / 0.42) * 1000; };
+    const onLeave = () => { pointer = false; t0 = performance.now() - phase(x) * 1000; };
     section.addEventListener('pointermove', onMove);
     section.addEventListener('pointerleave', onLeave);
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) start(); });
@@ -59,7 +109,7 @@ export default function Signature() {
         <svg viewBox={LOGO_VIEWBOX} role="img" aria-label="Rocket.app">
           <defs>
             {/* two inner shadows, as in Figma (y4 b4 100% + x4 y4 b24 25%), converted to lockup units */}
-            <filter id="engrave" x="-5%" y="-20%" width="110%" height="140%">
+            <filter id="engrave" x="-5%" y="-20%" width="110%" height="140%" colorInterpolationFilters="sRGB">
               <feComponentTransfer in="SourceAlpha" result="inv"><feFuncA type="table" tableValues="1 0" /></feComponentTransfer>
               <feOffset in="inv" dy="0.52" result="o1" />
               <feGaussianBlur in="o1" stdDeviation="0.26" result="b1" />
@@ -73,21 +123,25 @@ export default function Signature() {
               <feComposite in2="SourceAlpha" operator="in" result="s2" />
               <feMerge><feMergeNode in="SourceGraphic" /><feMergeNode in="s2" /><feMergeNode in="s1" /></feMerge>
             </filter>
-            <radialGradient id="glow-grad">
-              <stop offset="0" stopColor="#c797e5" stopOpacity="1" />
-              <stop offset="0.45" stopColor="#c797e5" stopOpacity="0.55" />
-              <stop offset="1" stopColor="#c797e5" stopOpacity="0" />
-            </radialGradient>
-            <clipPath id="lockup-clip">
-              <path d={MARK_PATH} />
-              <path d={WORD_PATH} />
-            </clipPath>
+            <mask id="beam" maskUnits="userSpaceOnUse" x="-90" y="-90" width="351" height="204">
+              <image ref={spotRef} width={RX * 2} height={RY * 2} x={33 - RX} y={12 - RY} transform={`rotate(${TILT} 33 12)`} preserveAspectRatio="none" />
+            </mask>
+            <mask id="beam-core" maskUnits="userSpaceOnUse" x="-90" y="-90" width="351" height="204">
+              <image ref={coreRef} width={RX * 2 * CORE} height={RY * 2 * CORE} x={33 - RX * CORE} y={12 - RY * CORE} transform={`rotate(${TILT} 33 12)`} preserveAspectRatio="none" />
+            </mask>
           </defs>
           <g filter="url(#engrave)">
+            {/* unlit engraving */}
             <path d={MARK_PATH} fill="#24123f" />
             <path d={WORD_PATH} fill="#24123f" />
-            <g clipPath="url(#lockup-clip)">
-              <ellipse ref={glowRef} cx="33" cy="12" rx="33" ry="34" fill="url(#glow-grad)" />
+            {/* the same geometry in Plasma, revealed only where the beam falls — no clip edges, no fringes */}
+            <g mask="url(#beam)">
+              <path d={MARK_PATH} fill="#5b2bb5" />
+              <path d={WORD_PATH} fill="#5b2bb5" />
+            </g>
+            <g mask="url(#beam-core)">
+              <path d={MARK_PATH} fill="#c797e5" />
+              <path d={WORD_PATH} fill="#c797e5" />
             </g>
           </g>
         </svg>

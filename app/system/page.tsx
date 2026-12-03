@@ -36,7 +36,7 @@ const motion = [
   ['hover', '180ms', 'Colour, border, arrow nudge 4px'],
   ['reveal', '700ms + 70–90ms stagger', 'Opacity, 12px rise, 2px blur melt'],
   ['calendar fill', '1.7s, delays = inverse ease-in-out ± seeded jitter; 560–800ms per day', 'Each passed day warms through Ion → Done; today: tile-shaped glow + outline ripple (3.2s)'],
-  ['dot matrix', '8 dots/s, linear, compositor transform', 'Track painted once; no bloom or afterglow; pauses off-screen / hover / button'],
+  ['dot matrix', 'ON/OFF only, 1 column per 1/30 s (2 frames @60 Hz)', 'Fixed grid, message strip flows through; done Nebula, now Ion, next Starlight'],
   ['scroll calendar', 'scroll-linked, 260ms colour transition', 'Interruptible: scrolling back reverses smoothly'],
 ];
 

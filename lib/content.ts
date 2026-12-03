@@ -71,7 +71,7 @@ export const day100 = {
   ],
   note: 'It won’t be every feature on your roadmap. It will be the part your users need first, with the decisions behind it written down.',
   photoTag: 'Day 001 · Kick-off',
-  photoCaption: 'Day 100 / 100 · Launch',
+  photoCaption: 'Day 001 / 100 · Kick-off',
   photoAlt: 'A kick-off conversation: two people talking across a table in a sunlit studio.',
 };
 
@@ -91,14 +91,15 @@ export const plan = {
   link: 'See how we work',
 };
 
-/** Project board (dot-matrix display). Status follows the hero calendar (today = day 62). */
+/** Project board (dot-matrix display) — Figma "Led matrix". Tone sets the LED colour:
+ *  done = Nebula, now = Ion, next = Starlight. Status follows the hero calendar (today = day 62). */
 export const milestones = [
-  { day: 1, label: 'KICK-OFF', status: 'DONE' },
-  { day: 14, label: 'FIRST DEMO', status: 'DONE' },
-  { day: 42, label: 'FIRST USERS', status: 'DONE' },
-  { day: 62, label: 'USER TESTS', status: 'NOW' },
-  { day: 70, label: 'BETA', status: 'NEXT' },
-  { day: 100, label: 'LAUNCH', status: 'NEXT' },
+  { day: 1, label: 'KICK-OFF', status: 'DONE', tone: 'done' },
+  { day: 14, label: 'FIRST DEMO', status: 'DONE', tone: 'done' },
+  { day: 42, label: 'FIRST USERS', status: 'DONE', tone: 'done' },
+  { day: 62, label: 'USER TESTS', status: 'NOW', tone: 'now' },
+  { day: 70, label: 'BETA', status: 'ON TIME', tone: 'next' },
+  { day: 100, label: 'LAUNCH', status: 'ON TIME', tone: 'next' },
 ] as const;
 
 export const rail = 'Discovery 1–15 · Design 16–35 · Build 36–85 · Launch 86–100';

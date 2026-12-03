@@ -341,15 +341,16 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
    ========================================================= */
 /* 01 Hero */
 .hero { padding-top: calc(var(--header-h) + 120px); padding-bottom: var(--section); overflow: clip; }
-.hero__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 580px); align-items: center; gap: 48px; }
+.hero__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 555px); align-items: start; gap: 64px; }
 .hero__copy { display: flex; flex-direction: column; gap: 40px; }
 .hero__stack { display: flex; flex-direction: column; gap: 24px; }
 .hero__title-wrap { display: flex; flex-direction: column; gap: 8px; }
+.hero__title-wrap > div { display: flex; } /* eyebrow wrapper must not add a line box */
 .hero__title .line { display: block; }
 .hero__lead { max-width: 640px; }
 @media (max-width: 767px) { .hero .eyebrow { font-size: clamp(10px, 2.75vw, 12px); white-space: nowrap; } }
 .hero__ctas { display: flex; flex-wrap: wrap; gap: 16px; }
-.hero__visual { padding-block: 24px; }
+.hero__visual { padding-top: 25px; } /* eyebrow (17) + gap (8): calendar top = headline top (Figma) */
 @media (max-width: 1023px) {
   .hero { padding-top: calc(var(--header-h) + 48px); }
   .hero__row { grid-template-columns: 1fr; gap: 64px; }
@@ -438,27 +439,15 @@ html[data-header-hidden='true'] .plan__cal { top: 48px; }
 .board__toggle:hover { color: var(--text-primary); background: var(--border-faint); }
 .board__display {
   position: relative; overflow: hidden; background: var(--brand-void);
-  height: calc(min(8.63px, max(2.53px, 100vw / 154)) * 13);
+  height: clamp(64px, 100vw * 13 / 154, 112.19px); /* 13 dot rows: 64px on mobile (Figma), 8.63px pitch at 1440 */
 }
-.board__track {
-  position: absolute; inset: 0 auto 0 0; display: flex; width: calc(var(--track-w, 8000px) * 2);
-  transform: translate3d(var(--step-x, 0px), 0, 0); will-change: transform;
-}
-.board__track canvas { flex: none; height: 100%; }
-.board__display[data-ready='true'] .board__track { animation: board-scroll var(--loop, 110s) linear infinite; }
-.board__display:not(.is-in) .board__track,
-.board__display[data-paused='true'] .board__track { animation-play-state: paused; }
-@media (hover: hover) and (pointer: fine) { .board__display:hover .board__track { animation-play-state: paused; } }
-@keyframes board-scroll { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(calc(var(--track-w, 8000px) * -1), 0, 0); } }
-.board__display { opacity: 0; transition: opacity 600ms ease; }
-.board__display[data-ready='true'] { opacity: 1; }
-html:not(.js) .board__display { opacity: 1; }
+.board__display canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .board__display::after { /* glass + edge fade, like a real enclosure */
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(90deg, rgba(20,7,38,0.9) 0, transparent 5%, transparent 95%, rgba(20,7,38,0.9) 100%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 45%);
 }
-@media (max-width: 767px) { .board__rail { padding-bottom: 12px; align-items: flex-start; } }
+@media (max-width: 767px) { .board__rail { padding-bottom: 16px; align-items: flex-start; } }
 
 /* 05 One team */
 .team-card {
@@ -563,7 +552,6 @@ html:not(.js) .board__display { opacity: 1; }
   .cal__glow { animation: none !important; opacity: 0.7 !important; }
   .cal__ring::before { animation: none !important; opacity: 0 !important; }
   .team-card__media { transform: none !important; }
-  .board__track { animation: none !important; transition: transform 0.01ms; }
 }
 
 /* =========================================================
