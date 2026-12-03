@@ -12,11 +12,10 @@ const ROWS = 13;
 const TEXT_ROW = 3;
 const DOT = 7.552 / 8.63;
 
-/** Speed of the message through the fixed grid. */
-const COLS_PER_SECOND = 11;
-/** Each LED fades in/out over this share of a column step (PWM-style dimming):
- *  dots never move, but the hand-over between neighbours is soft, so the text flows. */
-const FADE = 0.32;
+/** Target speed of the message through the fixed grid. The real step is locked to whole
+ *  display frames (3 frames at 60 Hz = 20 col/s, 6 at 120 Hz), so every step lasts exactly
+ *  as long as the previous one — irregular steps are what reads as "jumping". */
+const COLS_PER_SECOND = 20;
 
 /** LED colours per milestone tone (Figma: done Nebula + glow, now Ion + glow, next Starlight). */
 const TONES = {
@@ -55,13 +54,15 @@ function dot(p: Path2D | CanvasRenderingContext2D, x: number, y: number, s: numb
 }
 
 /**
- * Dot-matrix LED ticker. The dots never move — the grid is the physical board.
- * The message slides through it at a constant, calm speed; each LED is dimmed up/down
- * (PWM-style) as the text passes, so letters flow smoothly while every dot stays in place.
+ * Dot-matrix LED ticker. Two layers: the board (every socket, drawn once and never redrawn)
+ * and the LEDs (only lit dots, each exactly on its socket). The message advances one column
+ * per step, each step a fixed number of display frames, so the text flows evenly while
+ * every dot only switches on or off.
  */
 export default function DotMatrix() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const gridRef = useRef<HTMLCanvasElement>(null);
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(false);
   const pausedRef = useRef(false);
@@ -73,6 +74,7 @@ export default function DotMatrix() {
   useEffect(() => {
     const wrap = wrapRef.current!;
     const canvas = canvasRef.current!;
+    const gridCanvas = gridRef.current!;
     const ctx = canvas.getContext('2d')!;
     const strip = buildStrip();
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -82,7 +84,6 @@ export default function DotMatrix() {
     let P = 8.63, dpr = 1, cols = 0, halo = 0;
     let grid: HTMLCanvasElement | null = null;
     let sprites: HTMLCanvasElement[] = [];
-    let clock = 0; // ms of "running" time
     let visible = false, raf = 0, last = 0;
 
     const layout = () => {
@@ -93,17 +94,19 @@ export default function DotMatrix() {
       P = stepPx / dpr;
       const w = wrap.clientWidth;
       cols = Math.ceil(w / P);
-      canvas.width = Math.round(w * dpr);
-      canvas.height = ROWS * stepPx;
-      canvas.style.width = `${canvas.width / dpr}px`;
-      canvas.style.height = `${canvas.height / dpr}px`;
-      canvas.style.top = `${Math.round(((wrap.clientHeight - canvas.height / dpr) / 2) * dpr) / dpr}px`;
-      canvas.style.bottom = 'auto';
+      const top = `${Math.round(((wrap.clientHeight - (ROWS * stepPx) / dpr) / 2) * dpr) / dpr}px`;
+      for (const cv of [canvas, gridCanvas]) {
+        cv.width = Math.round(w * dpr);
+        cv.height = ROWS * stepPx;
+        cv.style.width = `${cv.width / dpr}px`;
+        cv.style.height = `${cv.height / dpr}px`;
+        cv.style.top = top;
+        cv.style.bottom = 'auto';
+      }
       const s = DOT * stepPx;
 
-      // the physical board: every socket, unlit
-      grid = document.createElement('canvas');
-      grid.width = canvas.width; grid.height = canvas.height;
+      // the physical board: every socket, unlit — drawn once, on its own canvas, never touched again
+      grid = gridCanvas;
       const g = grid.getContext('2d')!;
       g.fillStyle = C_BG; g.fillRect(0, 0, grid.width, grid.height);
       const off = new Path2D();
@@ -116,61 +119,53 @@ export default function DotMatrix() {
         const c = document.createElement('canvas');
         c.width = c.height = Math.ceil(s) + halo * 2;
         const x = c.getContext('2d')!;
-        if (TONES[k].glow) { x.shadowColor = TONES[k].glow; x.shadowBlur = s * 0.21 * 2; }
+        if (TONES[k].glow) { x.shadowColor = TONES[k].glow; x.shadowBlur = s * 0.22; } // tight bloom: stays on its own socket
         x.fillStyle = TONES[k].fill;
         x.beginPath(); dot(x, halo, halo, s); x.fill();
         return c;
       });
-      lastFrame.i = -1;
+      drawn = -1;
     };
 
-    const ease = (x: number) => { const t = Math.min(Math.max((x - (1 - FADE) / 2) / FADE, 0), 1); return t * t * (3 - 2 * t); };
-    const lastFrame = { i: -1, f: -1 };
-
-    const render = (pos: number) => {
-      if (!grid) return;
-      const i0 = Math.floor(pos);
-      const f = ease(pos - i0);
-      if (i0 === lastFrame.i && Math.abs(f - lastFrame.f) < 0.004) return; // nothing visibly changed
-      lastFrame.i = i0; lastFrame.f = f;
-      ctx.globalAlpha = 1;
-      ctx.drawImage(grid, 0, 0);
+    let drawn = -1;
+    const render = (i0: number) => {
+      if (!grid || i0 === drawn) return;
+      drawn = i0;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
       const step = Math.round(P * dpr);
       const N = strip.n;
       for (let c = 0; c < cols; c++) {
-        const a = (i0 + c) % N, b = (i0 + c + 1) % N;
-        const A = strip.bits[a], B = strip.bits[b];
-        if (!A && !B) continue;
-        const sa = sprites[strip.tone[a]], sb = sprites[strip.tone[b]];
+        const a = (i0 + c) % N;
+        const A = strip.bits[a];
+        if (!A) continue;
+        const sp = sprites[strip.tone[a]];
         const x = c * step - halo;
-        for (let r = 0; r < 7; r++) {
-          const on1 = (A >> r) & 1, on2 = (B >> r) & 1;
-          if (!on1 && !on2) continue;
-          const y = (r + TEXT_ROW) * step - halo;
-          if (on1 && on2) { ctx.globalAlpha = 1; ctx.drawImage(f < 0.5 ? sa : sb, x, y); }
-          else if (on1) { ctx.globalAlpha = 1 - f; ctx.drawImage(sa, x, y); }
-          else { ctx.globalAlpha = f; ctx.drawImage(sb, x, y); }
-        }
+        for (let r = 0; r < 7; r++) if ((A >> r) & 1) ctx.drawImage(sp, x, (r + TEXT_ROW) * step - halo);
       }
-      ctx.globalAlpha = 1;
     };
 
+    // frame-locked stepping: measure the display refresh, then advance one column every k frames
+    let pos = 0, tick = 0, k = 3;
+    const dts: number[] = [];
     const frame = (now: number) => {
-      const dt = last ? Math.min(now - last, 64) : 0;
+      if (last) {
+        const dt = now - last;
+        if (dts.length < 40 && dt > 4 && dt < 40) {
+          dts.push(dt);
+          if (dts.length >= 12) { const m = [...dts].sort((x, y) => x - y)[dts.length >> 1]; k = Math.max(1, Math.round(1000 / m / COLS_PER_SECOND)); }
+        }
+      }
       last = now;
-      if (!isReduced && !pausedRef.current && !hoverRef.current) clock += dt;
-      render(((clock / 1000) * COLS_PER_SECOND) % strip.n);
+      if (!isReduced && !pausedRef.current && !hoverRef.current && ++tick >= k) { tick = 0; pos = (pos + 1) % strip.n; }
+      render(pos);
       raf = visible && !document.hidden ? requestAnimationFrame(frame) : 0;
     };
-    const start = () => { if (!raf) { last = 0; lastFrame.i = -1; raf = requestAnimationFrame(frame); } };
+    const start = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
 
     const starts: number[] = [];
     { let x = 0; milestones.forEach((m) => { starts.push(x); x += LEAD + textToColumns(`${pad(m.day)} ${m.label}  ${m.status}`).length + TRAIL; }); }
     nextRef.current = () => {
-      const pos = ((clock / 1000) * COLS_PER_SECOND) % strip.n;
-      const next = starts.find((x) => x > pos + 0.5) ?? 0;
-      clock = (next / COLS_PER_SECOND) * 1000;
-      lastFrame.i = -1;
+      pos = starts.find((x) => x > pos) ?? 0;
       start();
     };
 
@@ -208,6 +203,7 @@ export default function DotMatrix() {
         onPointerEnter={(e) => { if (e.pointerType === 'mouse') hoverRef.current = true; }}
         onPointerLeave={() => { hoverRef.current = false; }}
       >
+        <canvas ref={gridRef} aria-hidden="true" />
         <canvas ref={canvasRef} aria-hidden="true" />
       </div>
       <ol className="sr-only">
