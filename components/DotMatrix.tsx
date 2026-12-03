@@ -10,14 +10,13 @@ import { milestones, rail } from '@/lib/content';
    13 rows, dot 14 on a 16 pitch, glyphs on rows 4–10, label at column 6, status at column 108. */
 const ROWS = 13;
 const TEXT_ROW = 3;
-const BOARD_COLS = 154;
-const LABEL_COL = 5;
-const STATUS_COL = 107;
 const DOT = 7.552 / 8.63;
 
-/** Shift the message one column every 1/30 s: exactly 2 frames at 60 Hz (4 at 120 Hz),
- *  fast enough that discrete on/off steps read as fluid motion — like a real LED ticker. */
-const STEP_MS = 1000 / 30;
+/** Speed of the message through the fixed grid. */
+const COLS_PER_SECOND = 11;
+/** Each LED fades in/out over this share of a column step (PWM-style dimming):
+ *  dots never move, but the hand-over between neighbours is soft, so the text flows. */
+const FADE = 0.32;
 
 /** LED colours per milestone tone (Figma: done Nebula + glow, now Ion + glow, next Starlight). */
 const TONES = {
@@ -33,19 +32,19 @@ const C_OFF = '#24123f';
 
 const pad = (n: number) => String(n).padStart(3, '0');
 
-/** The message strip: one 7-bit column per display column + the tone of that column. */
+/** The message strip, as in Figma "… - content": each phase is
+ *  [5 blank] label [13 blank] status [18 blank] — boards are as wide as their text. */
+const LEAD = 5;
+const TRAIL = 18;
 function buildStrip() {
-  const n = BOARD_COLS * milestones.length;
-  const bits = new Uint8Array(n);
-  const tone = new Uint8Array(n);
-  milestones.forEach((m, b) => {
-    const base = b * BOARD_COLS;
+  const bits: number[] = [];
+  const tone: number[] = [];
+  milestones.forEach((m) => {
     const t = TONE_KEYS.indexOf(m.tone);
-    for (let i = 0; i < BOARD_COLS; i++) tone[base + i] = t;
-    textToColumns(`${pad(m.day)} ${m.label}`).forEach((c, i) => { bits[base + LABEL_COL + i] = c; });
-    textToColumns(m.status).forEach((c, i) => { bits[base + STATUS_COL + i] = c; });
+    const cols = [...new Array(LEAD).fill(0), ...textToColumns(`${pad(m.day)} ${m.label}  ${m.status}`), ...new Array(TRAIL).fill(0)];
+    cols.forEach((c) => { bits.push(c); tone.push(t); });
   });
-  return { bits, tone, n };
+  return { bits: Uint8Array.from(bits), tone: Uint8Array.from(tone), n: bits.length };
 }
 
 /** One dot = the brand module: a square with two 45° cuts (same as the KV Day tile). */
@@ -56,9 +55,9 @@ function dot(p: Path2D | CanvasRenderingContext2D, x: number, y: number, s: numb
 }
 
 /**
- * Classic dot-matrix LED ticker. The dots never move: each one is only ever ON or OFF.
- * A frame buffer window slides along the message strip one column per step, and because
- * the steps are fast and perfectly regular the lettering appears to flow across the board.
+ * Dot-matrix LED ticker. The dots never move — the grid is the physical board.
+ * The message slides through it at a constant, calm speed; each LED is dimmed up/down
+ * (PWM-style) as the text passes, so letters flow smoothly while every dot stays in place.
  */
 export default function DotMatrix() {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -80,21 +79,27 @@ export default function DotMatrix() {
     let isReduced = mq.matches;
     setReduced(isReduced);
 
-    let P = 8.63, dpr = 1, cols = 0, pad = 0;
+    let P = 8.63, dpr = 1, cols = 0, halo = 0;
     let grid: HTMLCanvasElement | null = null;
     let sprites: HTMLCanvasElement[] = [];
     let clock = 0; // ms of "running" time
-    let drawnCol = -1;
     let visible = false, raf = 0, last = 0;
 
     const layout = () => {
-      P = wrap.clientHeight / ROWS;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // whole device pixels per socket: grid and lit LEDs share exact pixel positions,
+      // and the canvas is shown 1:1 (never resampled) — so no dot ever shimmers or drifts
+      const stepPx = Math.max(4, Math.round((wrap.clientHeight / ROWS) * dpr));
+      P = stepPx / dpr;
       const w = wrap.clientWidth;
       cols = Math.ceil(w / P);
       canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(ROWS * P * dpr);
-      const s = DOT * P * dpr;
+      canvas.height = ROWS * stepPx;
+      canvas.style.width = `${canvas.width / dpr}px`;
+      canvas.style.height = `${canvas.height / dpr}px`;
+      canvas.style.top = `${Math.round(((wrap.clientHeight - canvas.height / dpr) / 2) * dpr) / dpr}px`;
+      canvas.style.bottom = 'auto';
+      const s = DOT * stepPx;
 
       // the physical board: every socket, unlit
       grid = document.createElement('canvas');
@@ -102,50 +107,70 @@ export default function DotMatrix() {
       const g = grid.getContext('2d')!;
       g.fillStyle = C_BG; g.fillRect(0, 0, grid.width, grid.height);
       const off = new Path2D();
-      for (let c = 0; c < cols; c++) for (let r = 0; r < ROWS; r++) dot(off, c * P * dpr, r * P * dpr, s);
+      for (let c = 0; c < cols; c++) for (let r = 0; r < ROWS; r++) dot(off, c * stepPx, r * stepPx, s);
       g.fillStyle = C_OFF; g.fill(off);
 
       // one lit LED per tone; glow = Figma drop shadow (blur 1.6 at 7.55 dot) scaled to this pitch
-      pad = Math.ceil(P * dpr * 0.5);
+      halo = Math.ceil(P * dpr * 0.5);
       sprites = TONE_KEYS.map((k) => {
         const c = document.createElement('canvas');
-        c.width = c.height = Math.ceil(s) + pad * 2;
+        c.width = c.height = Math.ceil(s) + halo * 2;
         const x = c.getContext('2d')!;
         if (TONES[k].glow) { x.shadowColor = TONES[k].glow; x.shadowBlur = s * 0.21 * 2; }
         x.fillStyle = TONES[k].fill;
-        x.beginPath(); dot(x, pad, pad, s); x.fill();
+        x.beginPath(); dot(x, halo, halo, s); x.fill();
         return c;
       });
-      drawnCol = -1;
+      lastFrame.i = -1;
     };
 
-    const render = (col: number) => {
+    const ease = (x: number) => { const t = Math.min(Math.max((x - (1 - FADE) / 2) / FADE, 0), 1); return t * t * (3 - 2 * t); };
+    const lastFrame = { i: -1, f: -1 };
+
+    const render = (pos: number) => {
       if (!grid) return;
+      const i0 = Math.floor(pos);
+      const f = ease(pos - i0);
+      if (i0 === lastFrame.i && Math.abs(f - lastFrame.f) < 0.004) return; // nothing visibly changed
+      lastFrame.i = i0; lastFrame.f = f;
+      ctx.globalAlpha = 1;
       ctx.drawImage(grid, 0, 0);
-      const step = P * dpr;
+      const step = Math.round(P * dpr);
+      const N = strip.n;
       for (let c = 0; c < cols; c++) {
-        const src = (((col + c) % strip.n) + strip.n) % strip.n;
-        const bits = strip.bits[src];
-        if (!bits) continue;
-        const sprite = sprites[strip.tone[src]];
-        for (let r = 0; r < 7; r++) if ((bits >> r) & 1) ctx.drawImage(sprite, c * step - pad, (r + TEXT_ROW) * step - pad);
+        const a = (i0 + c) % N, b = (i0 + c + 1) % N;
+        const A = strip.bits[a], B = strip.bits[b];
+        if (!A && !B) continue;
+        const sa = sprites[strip.tone[a]], sb = sprites[strip.tone[b]];
+        const x = c * step - halo;
+        for (let r = 0; r < 7; r++) {
+          const on1 = (A >> r) & 1, on2 = (B >> r) & 1;
+          if (!on1 && !on2) continue;
+          const y = (r + TEXT_ROW) * step - halo;
+          if (on1 && on2) { ctx.globalAlpha = 1; ctx.drawImage(f < 0.5 ? sa : sb, x, y); }
+          else if (on1) { ctx.globalAlpha = 1 - f; ctx.drawImage(sa, x, y); }
+          else { ctx.globalAlpha = f; ctx.drawImage(sb, x, y); }
+        }
       }
-      drawnCol = col;
+      ctx.globalAlpha = 1;
     };
 
     const frame = (now: number) => {
       const dt = last ? Math.min(now - last, 64) : 0;
       last = now;
       if (!isReduced && !pausedRef.current && !hoverRef.current) clock += dt;
-      const col = Math.floor(clock / STEP_MS) % strip.n;
-      if (col !== drawnCol) render(col); // only repaint when the frame buffer actually changes
+      render(((clock / 1000) * COLS_PER_SECOND) % strip.n);
       raf = visible && !document.hidden ? requestAnimationFrame(frame) : 0;
     };
-    const start = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
+    const start = () => { if (!raf) { last = 0; lastFrame.i = -1; raf = requestAnimationFrame(frame); } };
 
+    const starts: number[] = [];
+    { let x = 0; milestones.forEach((m) => { starts.push(x); x += LEAD + textToColumns(`${pad(m.day)} ${m.label}  ${m.status}`).length + TRAIL; }); }
     nextRef.current = () => {
-      const col = Math.floor(clock / STEP_MS);
-      clock = ((Math.floor(col / BOARD_COLS) + 1) * BOARD_COLS % strip.n) * STEP_MS;
+      const pos = ((clock / 1000) * COLS_PER_SECOND) % strip.n;
+      const next = starts.find((x) => x > pos + 0.5) ?? 0;
+      clock = (next / COLS_PER_SECOND) * 1000;
+      lastFrame.i = -1;
       start();
     };
 
