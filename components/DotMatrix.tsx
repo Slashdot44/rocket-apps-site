@@ -13,9 +13,9 @@ const TEXT_ROW = 3;
 const DOT = 7.552 / 8.63;
 
 /** Target speed of the message through the fixed grid. The real step is locked to whole
- *  display frames (3 frames at 60 Hz = 20 col/s, 6 at 120 Hz), so every step lasts exactly
+ *  display frames (2 frames at 60 Hz = 30 col/s, 4 at 120 Hz), so every step lasts exactly
  *  as long as the previous one — irregular steps are what reads as "jumping". */
-const COLS_PER_SECOND = 20;
+const COLS_PER_SECOND = 30;
 
 /** LED colours per milestone tone (Figma: done Nebula + glow, now Ion + glow, next Starlight). */
 const TONES = {
