@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import Header from '@/components/Header';
 import CalendarStatic from '@/components/CalendarStatic';
+import Hero3D from '@/components/Hero3D';
 import Plan from '@/components/Plan';
 import DotMatrix from '@/components/DotMatrix';
 import Signature from '@/components/Signature';
@@ -26,6 +27,7 @@ export default function Home() {
       <main id="main">
         {/* 01 Hero */}
         <section id="top" className="hero theme-dark" data-header-theme="dark" aria-labelledby="hero-title">
+          <Hero3D />
           <div className="container hero__row">
             <div className="hero__copy">
               <div className="hero__stack">

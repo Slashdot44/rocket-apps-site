@@ -3,74 +3,78 @@
 import { useEffect, useRef } from 'react';
 import { LOGO_VIEWBOX, MARK_PATH, WORD_PATH } from '@/lib/logo';
 
-/** Beam from Figma (500 × 519 ellipse, radial Plasma, rotated −33°, blur 120) in lockup units (171 × 24). */
-const RX = 41;
-const RY = 68;
-const TILT = 33; // degrees, clockwise
-/** Gradient Nebula (centre) → Plasma (edge): a Plasma beam plus a smaller Nebula core. */
-const CORE = 0.55;
+/** Glow from Figma "08b Signature lockup": a 500 × 519 ellipse with a radial Nebula fill
+ *  (100% → 0%, gradient radii 0.45 × 0.84 of the ellipse), rotated −33°, layer blur 120,
+ *  masked by the lockup. Converted to lockup units (1312 px = 171 units). */
+const U = 171 / 1312;
+const ELL = { rx: 250 * U, ry: 259.5 * U }; // ellipse that clips the gradient
+const GRAD = { rx: 225 * U, ry: 434 * U }; // radial gradient radii
+const SIGMA = 60 * U; // Figma blur 120 ≈ Gaussian σ 60
+const EX = ELL.rx + SIGMA * 3; // texture half-extent (unrotated)
+const EY = ELL.ry + SIGMA * 3;
+const TILT = 33; // degrees, clockwise (Figma −33°)
+const REST = { x: 250 * U, y: 92 * U }; // ellipse centre in Figma → over the mark
 
-/**
- * A flashlight beam as a mask texture: soft bright core, long falloff, and a grainy
- * (dithered) edge — the light breaks up into specks before it disappears.
- * Painted once on a canvas; moving it is just changing x/y of an <image>.
- */
-function beam(size = 384): string {
+/** The glow as an alpha texture: clipped radial gradient + separable Gaussian blur, computed once. */
+function glow(size = 256): string {
+  const sx = (2 * EX) / size, sy = (2 * EY) / size;
+  const a = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const u = (x + 0.5) * sx - EX, v = (y + 0.5) * sy - EY;
+    if ((u / ELL.rx) ** 2 + (v / ELL.ry) ** 2 > 1) continue;
+    a[y * size + x] = Math.max(0, 1 - Math.hypot(u / GRAD.rx, v / GRAD.ry));
+  }
+  const blur = (src: Float32Array, sigma: number, horiz: boolean) => {
+    const r = Math.ceil(sigma * 3), k: number[] = [];
+    let sum = 0;
+    for (let i = -r; i <= r; i++) { const w = Math.exp(-(i * i) / (2 * sigma * sigma)); k.push(w); sum += w; }
+    const out = new Float32Array(src.length);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      let acc = 0;
+      for (let i = -r; i <= r; i++) {
+        const xx = horiz ? x + i : x, yy = horiz ? y : y + i;
+        if (xx < 0 || yy < 0 || xx >= size || yy >= size) continue;
+        acc += src[yy * size + xx] * k[i + r];
+      }
+      out[y * size + x] = acc / sum;
+    }
+    return out;
+  };
+  const b = blur(blur(a, SIGMA / sx, true), SIGMA / sy, false);
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const ctx = c.getContext('2d')!;
   const img = ctx.createImageData(size, size);
-  const h = size / 2;
-  const smooth = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const r = Math.hypot(x - h + 0.5, y - h + 0.5) / h; // 0 centre → 1 edge
-      let a = Math.pow(1 - smooth(0.05, 1, r), 1.6); // long, soft falloff
-      const grain = smooth(0.3, 0.75, r) * (1 - smooth(0.92, 1, r)); // grain lives in the outer ring
-      a += (Math.random() - 0.5) * 0.9 * grain * (0.35 + a);
-      a = Math.min(Math.max(a, 0), 1);
-      const i = (y * size + x) * 4;
-      img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
-      img.data[i + 3] = Math.round(a * 255);
-    }
-  }
+  for (let i = 0; i < b.length; i++) { img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = 255; img.data[i * 4 + 3] = Math.round(Math.min(1, b[i]) * 255); }
   ctx.putImageData(img, 0, 0);
   return c.toDataURL('image/png');
 }
 
 /**
- * Signature lockup: the wordmark engraved into the page, lit by a tilted flashlight (Nebula core → Plasma edge).
+ * Signature lockup: the wordmark engraved into the page, lit by a soft tilted Nebula glow (Figma 08b).
  * Desktop: follows the pointer with a damped spring. Touch / idle: a calm left ↔ right sweep.
- * Reduced motion: the beam rests on the mark (as in Figma).
+ * Reduced motion: the glow rests on the mark (as in Figma).
  */
 export default function Signature() {
   const sectionRef = useRef<HTMLElement>(null);
   const spotRef = useRef<SVGImageElement>(null);
-  const coreRef = useRef<SVGImageElement>(null);
 
   useEffect(() => {
     const section = sectionRef.current!;
     const spot = spotRef.current!;
-    const core = coreRef.current!;
-    const tex = beam();
-    spot.setAttribute('href', tex);
-    core.setAttribute('href', tex);
+    spot.setAttribute('href', glow());
     const place = (x: number, y: number) => {
-      const rot = `rotate(${TILT} ${x.toFixed(2)} ${y.toFixed(2)})`;
-      spot.setAttribute('x', (x - RX).toFixed(2));
-      spot.setAttribute('y', (y - RY).toFixed(2));
-      spot.setAttribute('transform', rot);
-      core.setAttribute('x', (x - RX * CORE).toFixed(2));
-      core.setAttribute('y', (y - RY * CORE).toFixed(2));
-      core.setAttribute('transform', rot);
+      spot.setAttribute('x', (x - EX).toFixed(2));
+      spot.setAttribute('y', (y - EY).toFixed(2));
+      spot.setAttribute('transform', `rotate(${TILT} ${x.toFixed(2)} ${y.toFixed(2)})`);
     };
-    place(33, 12);
+    place(REST.x, REST.y);
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const svg = section.querySelector('svg')!;
     const phase = (x: number) => Math.asin(Math.max(-1, Math.min(1, (x - 86) / 66))) / 0.42;
-    let x = 33, y = 12, tx = 33, ty = 12, pointer = false, visible = false, raf = 0, last = 0;
-    let t0 = performance.now() - phase(33) * 1000;
+    let x = REST.x, y = REST.y, tx = REST.x, ty = REST.y, pointer = false, visible = false, raf = 0, last = 0;
+    let t0 = performance.now() - phase(REST.x) * 1000;
 
     const tick = (now: number) => {
       const dt = last ? Math.min(now - last, 64) : 16;
@@ -78,7 +82,7 @@ export default function Signature() {
       if (!pointer) {
         const t = (now - t0) / 1000;
         tx = 86 + Math.sin(t * 0.42) * 66; // sweep across the whole lockup
-        ty = 12;
+        ty = REST.y;
       }
       const k = 1 - Math.exp(-dt / 160);
       x += (tx - x) * k;
@@ -124,22 +128,15 @@ export default function Signature() {
               <feMerge><feMergeNode in="SourceGraphic" /><feMergeNode in="s2" /><feMergeNode in="s1" /></feMerge>
             </filter>
             <mask id="beam" maskUnits="userSpaceOnUse" x="-90" y="-90" width="351" height="204">
-              <image ref={spotRef} width={RX * 2} height={RY * 2} x={33 - RX} y={12 - RY} transform={`rotate(${TILT} 33 12)`} preserveAspectRatio="none" />
-            </mask>
-            <mask id="beam-core" maskUnits="userSpaceOnUse" x="-90" y="-90" width="351" height="204">
-              <image ref={coreRef} width={RX * 2 * CORE} height={RY * 2 * CORE} x={33 - RX * CORE} y={12 - RY * CORE} transform={`rotate(${TILT} 33 12)`} preserveAspectRatio="none" />
+              <image ref={spotRef} width={EX * 2} height={EY * 2} x={REST.x - EX} y={REST.y - EY} transform={`rotate(${TILT} ${REST.x} ${REST.y})`} preserveAspectRatio="none" />
             </mask>
           </defs>
           <g filter="url(#engrave)">
             {/* unlit engraving */}
             <path d={MARK_PATH} fill="#24123f" />
             <path d={WORD_PATH} fill="#24123f" />
-            {/* the same geometry in Plasma, revealed only where the beam falls — no clip edges, no fringes */}
+            {/* the same geometry in Nebula, revealed only where the glow falls — no clip edges, no fringes */}
             <g mask="url(#beam)">
-              <path d={MARK_PATH} fill="#5b2bb5" />
-              <path d={WORD_PATH} fill="#5b2bb5" />
-            </g>
-            <g mask="url(#beam-core)">
               <path d={MARK_PATH} fill="#c797e5" />
               <path d={WORD_PATH} fill="#c797e5" />
             </g>

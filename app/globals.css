@@ -351,6 +351,16 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (max-width: 767px) { .hero .eyebrow { font-size: clamp(10px, 2.75vw, 12px); white-space: nowrap; } }
 .hero__ctas { display: flex; flex-wrap: wrap; gap: 16px; }
 .hero__visual { padding-top: 25px; } /* eyebrow (17) + gap (8): calendar top = headline top (Figma) */
+/* 3D calendar (Hero3D): one canvas behind the whole hero, calendar centred on .hero__visual */
+.hero { position: relative; isolation: isolate; }
+.hero__row { position: relative; z-index: 1; pointer-events: none; }
+.hero__copy { pointer-events: auto; }
+.hero__gl { position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity 700ms var(--ease-out); touch-action: pan-y; }
+.hero__gl canvas { display: block; width: 100%; height: 100%; }
+.hero.is-3d { background: #0b0a12; }
+.hero.is-3d .hero__gl { opacity: 1; }
+@media (hover: hover) and (pointer: fine) { .hero.is-3d .hero__gl { cursor: grab; } .hero.is-3d .hero__gl.is-dragging { cursor: grabbing; } }
+.hero.is-3d .hero__visual > * { visibility: hidden; }
 @media (max-width: 1023px) {
   .hero { padding-top: calc(var(--header-h) + 48px); }
   .hero__row { grid-template-columns: 1fr; gap: 64px; }
@@ -505,7 +515,7 @@ html[data-header-hidden='true'] .plan__cal { top: 48px; }
 .cta__lead { max-width: 640px; }
 
 /* 08b Signature lockup */
-.signature { padding-block: 65px; }
+.signature { padding-block: 64px 96px; } /* Figma 08b: 1440 × 344, lockup at y 64 */
 .signature svg { width: 100%; height: auto; overflow: visible; }
 @media (max-width: 767px) { .signature { padding-block: 25px 48px; } }
 
