@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 
 /**
  * Hero background: the 3D day calendar (three.js), loaded after first paint.
- * It renders behind the hero copy and centres the calendar on `.hero__visual`, where the
+ * It renders behind the hero copy and centres the calendar on the calendar box inside `.hero__visual`, where the
  * static 2D calendar sits — that one stays as the fallback (no WebGL, reduced motion, still loading).
  */
 export default function Hero3D() {
@@ -16,7 +16,7 @@ export default function Hero3D() {
     const host = hostRef.current!;
     const canvas = canvasRef.current!;
     const hero = host.closest('.hero') as HTMLElement | null;
-    const slot = hero?.querySelector('.hero__visual') as HTMLElement | null;
+    const slot = (hero?.querySelector('.hero__visual .cal') ?? hero?.querySelector('.hero__visual')) as HTMLElement | null;
     if (!hero || !slot) return;
 
     let dispose: (() => void) | null = null;

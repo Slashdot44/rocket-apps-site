@@ -216,7 +216,7 @@ export function mountCalendar3D(host: HTMLElement, canvas: HTMLCanvasElement, re
     cam.aspect = W / H;
     const t = Math.tan((cam.fov * Math.PI) / 360), r = COLS * cell * 0.5 * 1.05;
     const half = Math.atan((t * Math.min(vw, vh)) / H); // the box's shorter side decides the size
-    const dist = (r / Math.tan(half)) * 1.14 + 2;
+    const dist = r / Math.tan(half) + 2; // flat calendar ≈ the 2D calendar box (Figma 532 px)
     cam.position.set(0, 0, dist); cam.lookAt(0, 0, 0);
     cam.clearViewOffset();
     cam.setViewOffset(W, H, -(CX - 0.5) * W, -(CY - 0.5) * H, W, H);

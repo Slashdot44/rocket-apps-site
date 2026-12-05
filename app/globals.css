@@ -22,7 +22,7 @@
   /* type */
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, 'SFMono-Regular', monospace;
-  --fs-display: clamp(52px, 4px + 7.6vw, 112px);
+  --fs-display: clamp(52px, 34.2px + 4.57vw, 100px); /* Web/Desktop/Display 100 @1440 → Mobile 52 @390 */
   --fs-h2: clamp(32px, 22px + 1.8vw, 48px);
   --fs-h3: clamp(24px, 20px + 0.6vw, 28px);
   --fs-lead: clamp(18px, 16px + 0.4vw, 22px);
@@ -341,7 +341,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
    ========================================================= */
 /* 01 Hero */
 .hero { padding-top: calc(var(--header-h) + 120px); padding-bottom: var(--section); overflow: clip; }
-.hero__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 555px); align-items: start; gap: 64px; }
+.hero__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 582px); align-items: start; gap: 64px; } /* Figma: copy 7 col (666) + visual 5 col (582) */
 .hero__copy { display: flex; flex-direction: column; gap: 40px; }
 .hero__stack { display: flex; flex-direction: column; gap: 24px; }
 .hero__title-wrap { display: flex; flex-direction: column; gap: 8px; }
@@ -350,7 +350,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .hero__lead { max-width: 640px; }
 @media (max-width: 767px) { .hero .eyebrow { font-size: clamp(10px, 2.75vw, 12px); white-space: nowrap; } }
 .hero__ctas { display: flex; flex-wrap: wrap; gap: 16px; }
-.hero__visual { padding-top: 25px; } /* eyebrow (17) + gap (8): calendar top = headline top (Figma) */
+.hero__visual { padding: 0 25px 96px; } /* Figma "Visual · 5 col": calendar 532 × 532, top aligned with the eyebrow */
 /* 3D calendar (Hero3D): one canvas behind the whole hero, calendar centred on .hero__visual */
 .hero { position: relative; isolation: isolate; }
 .hero__row { position: relative; z-index: 1; pointer-events: none; }
