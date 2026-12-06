@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import Header from '@/components/Header';
 import CalendarStatic from '@/components/CalendarStatic';
 import Hero3D from '@/components/Hero3D';
+import PinnedRail from '@/components/PinnedRail';
 import Plan from '@/components/Plan';
 import DotMatrix from '@/components/DotMatrix';
 import Signature from '@/components/Signature';
@@ -121,26 +122,18 @@ export default function Home() {
         {/* 04b Project board ticker */}
         <DotMatrix />
 
-        {/* 04c Photo board: one photo per milestone */}
-        <section className="photo-board theme-dark" data-header-theme="dark" aria-labelledby="pb-title">
-          <div className="container">
-            <div className="stack-8" data-reveal>
-              <Eyebrow>{photoBoard.eyebrow}</Eyebrow>
-              <h2 id="pb-title" className="photo-board__title">{photoBoard.title}</h2>
-            </div>
+        {/* 04c Key art strip */}
+        <div className="keyart" data-inview aria-hidden="true">
+          <div className="keyart__grid"><span className="keyart__today" /></div>
+          <div className="keyart__glows">
+            <span style={{ left: '24.79%', top: 425, width: '87.15%', height: 971, '--c': '#5b2bb5', '--dx': '-120px', '--dy': '-60px', '--dur': '16s' } as CSSProperties} />
+            <span style={{ left: '42.29%', top: -231, width: '68.82%', height: 797, '--c': '#c797e5', '--dx': '-160px', '--dy': '70px', '--dur': '19s' } as CSSProperties} />
+            <span style={{ left: '24.03%', top: -17, width: '48.40%', height: 593, '--c': '#7fe3f0', '--dx': '140px', '--dy': '40px', '--dur': '14s' } as CSSProperties} />
+            <span style={{ left: '61.81%', top: -417, width: '41.18%', height: 548, '--c': '#faf9f6', '--dx': '-100px', '--dy': '90px', '--dur': '21s' } as CSSProperties} />
+            <span style={{ left: '0.90%', top: -97, width: '50.14%', height: 722, '--c': '#24123f', '--dx': '120px', '--dy': '-40px', '--dur': '17s' } as CSSProperties} />
+            <span style={{ left: '54.38%', top: -355, width: '44.65%', height: 643, '--c': '#24123f', '--dx': '-90px', '--dy': '50px', '--dur': '23s' } as CSSProperties} />
           </div>
-          <ul className="photo-board__rail" aria-label="Milestones">
-            {photoBoard.items.map((m) => (
-              <li key={m.img} className="pcard" tabIndex={0}>
-                <div className="pcard__media">
-                  <img src={`/img/${m.img}-960.webp`} srcSet={`/img/${m.img}-480.webp 480w, /img/${m.img}-960.webp 960w`}
-                    sizes="(max-width: 767px) 78vw, 25vw" width={960} height={960} alt={m.alt} loading="lazy" decoding="async" />
-                </div>
-                <span className="pcard__tag">{m.tag}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        </div>
 
         {/* 05 One team */}
         <section id="one-team" className="theme-light" data-header-theme="light" aria-labelledby="team-title"
@@ -188,18 +181,26 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 06b Key art strip */}
-        <div className="keyart" data-inview aria-hidden="true">
-          <div className="keyart__grid"><span className="keyart__today" /></div>
-          <div className="keyart__glows">
-            <span style={{ left: '24.79%', top: 425, width: '87.15%', height: 971, '--c': '#5b2bb5', '--dx': '-120px', '--dy': '-60px', '--dur': '16s' } as CSSProperties} />
-            <span style={{ left: '42.29%', top: -231, width: '68.82%', height: 797, '--c': '#c797e5', '--dx': '-160px', '--dy': '70px', '--dur': '19s' } as CSSProperties} />
-            <span style={{ left: '24.03%', top: -17, width: '48.40%', height: 593, '--c': '#7fe3f0', '--dx': '140px', '--dy': '40px', '--dur': '14s' } as CSSProperties} />
-            <span style={{ left: '61.81%', top: -417, width: '41.18%', height: 548, '--c': '#faf9f6', '--dx': '-100px', '--dy': '90px', '--dur': '21s' } as CSSProperties} />
-            <span style={{ left: '0.90%', top: -97, width: '50.14%', height: 722, '--c': '#24123f', '--dx': '120px', '--dy': '-40px', '--dur': '17s' } as CSSProperties} />
-            <span style={{ left: '54.38%', top: -355, width: '44.65%', height: 643, '--c': '#24123f', '--dx': '-90px', '--dy': '50px', '--dur': '23s' } as CSSProperties} />
+        {/* 06b Photo board: one photo per milestone (pinned horizontal scroll) */}
+        <PinnedRail labelledBy="pb-title">
+          <div className="container">
+            <div className="stack-8" data-reveal>
+              <Eyebrow>{photoBoard.eyebrow}</Eyebrow>
+              <h2 id="pb-title" className="photo-board__title">{photoBoard.title}</h2>
+            </div>
           </div>
-        </div>
+          <ul className="photo-board__rail" aria-label="Milestones">
+            {photoBoard.items.map((m) => (
+              <li key={m.img} className="pcard" tabIndex={0}>
+                <div className="pcard__media">
+                  <img src={`/img/${m.img}-960.webp`} srcSet={`/img/${m.img}-480.webp 480w, /img/${m.img}-960.webp 960w`}
+                    sizes="(max-width: 767px) 78vw, 25vw" width={960} height={960} alt={m.alt} loading="lazy" decoding="async" />
+                </div>
+                <span className="pcard__tag">{m.tag}</span>
+              </li>
+            ))}
+          </ul>
+        </PinnedRail>
 
         {/* 08 Book an intro call */}
         <section id="contact" className="cta theme-dark" data-header-theme="dark" aria-labelledby="cta-title">

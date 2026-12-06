@@ -515,6 +515,11 @@ html[data-header-hidden='true'] .plan__cal { top: 48px; }
   position: absolute; top: 0; right: 0; padding: 6px 12px; background: var(--brand-nebula); color: var(--brand-void);
   font: 400 clamp(12px, 0.83vw, 16px)/1.5 var(--font-mono); white-space: nowrap; transition: background-color 300ms ease, transform 600ms var(--ease-out);
 }
+/* pinned mode (PinnedRail): the section sticks while vertical scroll drives the rail sideways */
+.photo-board.is-pinned { height: calc(100vh + var(--travel, 0px)); padding-block: 0; }
+.photo-board.is-pinned .photo-board__pin { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+.photo-board.is-pinned .photo-board__rail { overflow: visible; scroll-snap-type: none; will-change: transform; }
+.photo-board.is-pinned .pcard { width: min(clamp(260px, 25vw, 480px), calc(100vh - 420px)); min-width: 220px; }
 /* hover / keyboard focus: the window opens (cuts shrink), the photo eases in, the tag lights up */
 @media (hover: hover) and (pointer: fine) {
   .pcard:hover { --k: 24%; }
