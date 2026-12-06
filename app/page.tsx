@@ -6,7 +6,7 @@ import Plan from '@/components/Plan';
 import DotMatrix from '@/components/DotMatrix';
 import Signature from '@/components/Signature';
 import Motion from '@/components/Motion';
-import { hero, whoFor, day100, plan, oneTeam, services, servicesSection, cta, footer, contactHref } from '@/lib/content';
+import { hero, whoFor, day100, plan, oneTeam, photoBoard, services, servicesSection, cta, footer, contactHref } from '@/lib/content';
 
 const d = (ms: number) => ({ '--rd': ms } as CSSProperties);
 
@@ -120,6 +120,27 @@ export default function Home() {
 
         {/* 04b Project board ticker */}
         <DotMatrix />
+
+        {/* 04c Photo board: one photo per milestone */}
+        <section className="photo-board theme-dark" data-header-theme="dark" aria-labelledby="pb-title">
+          <div className="container">
+            <div className="stack-8" data-reveal>
+              <Eyebrow>{photoBoard.eyebrow}</Eyebrow>
+              <h2 id="pb-title" className="photo-board__title">{photoBoard.title}</h2>
+            </div>
+          </div>
+          <ul className="photo-board__rail" aria-label="Milestones">
+            {photoBoard.items.map((m) => (
+              <li key={m.img} className="pcard" tabIndex={0}>
+                <div className="pcard__media">
+                  <img src={`/img/${m.img}-960.webp`} srcSet={`/img/${m.img}-480.webp 480w, /img/${m.img}-960.webp 960w`}
+                    sizes="(max-width: 767px) 78vw, 25vw" width={960} height={960} alt={m.alt} loading="lazy" decoding="async" />
+                </div>
+                <span className="pcard__tag">{m.tag}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         {/* 05 One team */}
         <section id="one-team" className="theme-light" data-header-theme="light" aria-labelledby="team-title"

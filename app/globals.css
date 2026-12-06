@@ -495,15 +495,46 @@ html[data-header-hidden='true'] .plan__cal { top: 48px; }
 @media (max-width: 1023px) { .cards { grid-template-columns: 1fr; max-width: 560px; } }
 @media (max-width: 767px) { .cards { gap: 40px; } }
 
+/* 04c Photo board (Figma KV 2A): milestone photos in brand-module windows, rail bleeds off the right edge */
+.photo-board { padding-block: var(--section); overflow: clip; }
+.photo-board__title { font-size: clamp(40px, 5.83vw, 112px); font-weight: 500; line-height: 1; letter-spacing: -0.03em; white-space: pre-line; color: var(--text-primary); }
+.photo-board__rail {
+  --inset: max(var(--margin), (100vw - var(--max)) / 2 + var(--margin));
+  display: flex; gap: clamp(16px, 2.5vw, 48px); list-style: none; margin: clamp(48px, 4.2vw, 80px) 0 0; padding: 0 var(--inset);
+  overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--inset); scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.photo-board__rail::-webkit-scrollbar { display: none; }
+.pcard { --k: 41.2%; position: relative; flex: none; width: clamp(260px, 25vw, 480px); aspect-ratio: 1; scroll-snap-align: start; outline: none; }
+.pcard__media {
+  position: absolute; inset: 0; overflow: hidden; background: var(--brand-orbit);
+  clip-path: polygon(var(--k) 0, 100% 0, 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, 0 100%, 0 var(--k));
+  transition: clip-path 600ms var(--ease-out);
+}
+.pcard__media img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.0001); transition: transform 900ms var(--ease-out), filter 600ms var(--ease-out); }
+.pcard__tag {
+  position: absolute; top: 0; right: 0; padding: 6px 12px; background: var(--brand-nebula); color: var(--brand-void);
+  font: 400 clamp(12px, 0.83vw, 16px)/1.5 var(--font-mono); white-space: nowrap; transition: background-color 300ms ease, transform 600ms var(--ease-out);
+}
+/* hover / keyboard focus: the window opens (cuts shrink), the photo eases in, the tag lights up */
+@media (hover: hover) and (pointer: fine) {
+  .pcard:hover { --k: 24%; }
+  .pcard:hover .pcard__media img { transform: scale(1.06); }
+  .pcard:hover .pcard__tag { background: var(--accent-ion); }
+  .photo-board__rail:has(.pcard:hover) .pcard:not(:hover) .pcard__media img { filter: brightness(0.6) saturate(0.7); }
+}
+.pcard:focus-visible { --k: 24%; }
+.pcard:focus-visible .pcard__tag { background: var(--accent-ion); }
+@media (prefers-reduced-motion: reduce) { .pcard__media, .pcard__media img, .pcard__tag { transition: none; } .pcard:hover .pcard__media img { transform: none; } }
+
 /* 06b Key art strip */
-.keyart { position: relative; height: 231px; overflow: hidden; background: var(--brand-void); isolation: isolate; }
+.keyart { position: relative; height: 232px; /* exactly 4 rows of 58 px: no half-row sliver at the bottom */ overflow: hidden; background: var(--brand-void); isolation: isolate; }
 .keyart__grid {
   /* full-bleed texture; the pattern is anchored to the centre, half a tile offset (Figma: two 4/25 textures at ±720) */
   position: absolute; inset: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 57.6 57.6'%3E%3Cpath fill='%235b2bb5' d='M23.73 0H57.6V33.87L33.87 57.6H0V23.73Z'/%3E%3C/svg%3E") calc(50% + 28.8px) 0 / 57.6px 57.6px repeat-x;
-  background-size: 57.6px 57.6px; background-repeat: repeat;
+    /* Motion.tsx sets --tw so a whole number of tiles spans the width (no partial tile at the edges) */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 58' preserveAspectRatio='none'%3E%3Cpath fill='%235b2bb5' d='M23.9 0H58V34.1L34.1 58H0V23.9Z'/%3E%3C/svg%3E") 0 0 / var(--tw, 58px) 58px repeat;
 }
-.keyart__today { position: absolute; left: calc(50% - 57.6px); top: 172.8px; width: 57.6px; height: 57.6px; clip-path: var(--tile-shape-full); background: linear-gradient(135deg, #7fe3f0, #6fb2e6); }
+.keyart__today { position: absolute; left: calc(var(--ti, 12) * var(--tw, 58px)); top: 174px; width: var(--tw, 58px); height: 58px; clip-path: var(--tile-shape-full); background: linear-gradient(135deg, #7fe3f0, #6fb2e6); }
 .keyart__glows { position: absolute; left: 50%; top: -385px; width: max(100%, 1440px); height: 1002px; translate: -50% 0; mix-blend-mode: multiply; opacity: 0.85; pointer-events: none; }
 .keyart__glows span { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, var(--c) 0%, color-mix(in srgb, var(--c) 70%, transparent) 35%, color-mix(in srgb, var(--c) 25%, transparent) 70%, transparent 100%); will-change: transform; }
 .keyart.is-in .keyart__glows span { animation: drift var(--dur, 18s) var(--ease-in-out) infinite alternate; }

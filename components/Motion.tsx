@@ -47,7 +47,18 @@ export default function Motion() {
     };
     if (!reduce && px.length) { onScroll(); window.addEventListener('scroll', onScroll, { passive: true }); }
 
-    return () => { once.disconnect(); live.disconnect(); window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
+    // key art: fit a whole number of ~58 px tiles across the strip, so no thin partial tile shows at the edges
+    const art = document.querySelector<HTMLElement>('.keyart');
+    const fitArt = () => {
+      if (!art) return;
+      const w = art.clientWidth, n = Math.max(2, Math.round(w / 58));
+      art.style.setProperty('--tw', `${w / n}px`);
+      art.style.setProperty('--ti', String(Math.floor(n / 2) - 1));
+    };
+    const artRO = new ResizeObserver(fitArt);
+    if (art) { fitArt(); artRO.observe(art); }
+
+    return () => { once.disconnect(); live.disconnect(); artRO.disconnect(); window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
   }, []);
   return null;
 }

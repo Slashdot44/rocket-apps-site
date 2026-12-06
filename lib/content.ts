@@ -154,3 +154,15 @@ export const footer = {
 };
 
 export const contactHref = `mailto:${site.email}?subject=${encodeURIComponent('Intro call')}`;
+
+/** 04c Photo board (Figma "KV 2A · Landscape · Project board", Promo page) */
+export const photoBoard = {
+  eyebrow: 'Project board · Fintech onboarding',
+  title: 'Every milestone\non the board.',
+  items: [
+    { img: 'board-kickoff', tag: 'Day 001 · Kick-off', alt: 'Two people talking across a table in a café, seen through a window.' },
+    { img: 'board-demo', tag: 'Day 014 · First Demo', alt: 'A person pushing open a huge hangar door, light pouring through the gap.' },
+    { img: 'board-users', tag: 'Day 042 · First Users', alt: 'People crossing a wide zebra crossing, seen from above.' },
+    { img: 'board-tests', tag: 'Day 062 · User Tests', alt: 'Black-and-white photo of a person showing something on a laptop during a meeting.' },
+  ],
+} as const;
